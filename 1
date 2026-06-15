@@ -1,0 +1,48 @@
+import json
+from openai import OpenAI
+from dotenv import load_dotenv
+
+load_dotenv()
+
+client = OpenAI()
+
+
+def classify_email(email):
+    prompt = f"""
+You are an email triage assistant.
+
+Classify this email into exactly one category:
+- Important / Action Required
+- Recruiter / Job Opportunity
+- Banking / Finance
+- Marketing / Promotions
+- Personal
+- Low Priority
+- Unknown
+
+Return only valid JSON with these fields:
+category, priority, confidence, reason, suggested_action
+
+Email:
+From: {email["from"]}
+Subject: {email["subject"]}
+Snippet: {email["snippet"]}
+"""
+
+    response = client.responses.create(
+        model="gpt-5.5",
+        input=prompt
+    )
+
+    text = response.output_text
+
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        return {
+            "category": "Unknown",
+            "priority": "Medium",
+            "confidence": 0.0,
+            "reason": "Could not parse model response.",
+            "suggested_action": "Review manually."
+        }
